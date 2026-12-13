@@ -126,7 +126,7 @@ void main() {
 
   test('safeFileName', () {
     expect(safeFileName('a/b:c*?"<>|'), 'a-b-c------');
-    expect(safeFileName('   '), 'Tai-lieu');
+    expect(safeFileName('   '), 'Document');
     expect(safeFileName('Giấy  khai sinh'), 'Giấy khai sinh');
   });
 }
