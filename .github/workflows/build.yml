@@ -21,6 +21,8 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter analyze
+      # pdftotext/pdfinfo để kiểm tra lớp chữ tiếng Việt trong PDF.
+      - run: sudo apt-get install -y poppler-utils
       - run: flutter test --exclude-tags screenshots
       # Khoá ký lấy từ GitHub Secrets (Settings → Secrets and variables → Actions):
       # ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.

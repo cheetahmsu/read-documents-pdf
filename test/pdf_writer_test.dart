@@ -48,8 +48,8 @@ void main() {
     );
     final dir = Directory.systemTemp.createTempSync('pdf');
     final f = File('${dir.path}/a4.pdf')..writeAsBytesSync(bytes);
+    if ((await Process.run('which', ['pdfinfo'])).exitCode != 0) return;
     final info = await Process.run('pdfinfo', [f.path]);
-    if (info.exitCode != 0) return;
     expect(info.stdout as String, contains('841.89 x 595.28'));
   });
 }
