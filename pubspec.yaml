@@ -1,0 +1,42 @@
+name: read_documents_pdf
+description: "Quét Tài Liệu: chụp giấy tờ thành PDF, nhận dạng chữ ra Word và Excel, chạy offline trên máy."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.13.0
+  archive: ^4.7.1
+  cunning_document_scanner: ^3.1.0
+  google_mlkit_text_recognition: ^1.0.3
+  image: ^4.13.1
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  pdf: ^3.13.1
+  share_plus: ^13.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  xml: ^7.2.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/NotoSans-Regular.ttf
+
+flutter_launcher_icons:
+  image_path: assets/icon/icon.png
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  adaptive_icon_background: "#1E6FD9"
+  adaptive_icon_foreground: assets/icon/foreground.png
+  min_sdk_android: 24

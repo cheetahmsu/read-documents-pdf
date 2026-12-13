@@ -1,0 +1,71 @@
+# Build app iOS trên máy Mac của GitHub và tải thẳng lên App Store Connect / TestFlight.
+# Chạy bằng tay: tab Actions → "iOS lên TestFlight" → Run workflow.
+#
+# Cần 4 secret (Settings → Secrets and variables → Actions):
+#   APPLE_TEAM_ID              mã Team 10 ký tự (developer.apple.com → Membership)
+#   ASC_KEY_ID                 Key ID của khoá API App Store Connect
+#   ASC_ISSUER_ID              Issuer ID (trang Users and Access → Integrations)
+#   ASC_KEY_P8                 toàn bộ nội dung file AuthKey_XXXX.p8
+# Khoá API cần vai trò "Admin" để Xcode tự tạo chứng chỉ và hồ sơ ký.
+name: iOS lên TestFlight
+
+on:
+  workflow_dispatch:
+
+jobs:
+  testflight:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --exclude-tags screenshots
+
+      - name: Ghi khoá API
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          echo "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Chuẩn bị cấu hình iOS (số build tăng theo lần chạy)
+        run: flutter build ios --release --config-only --no-codesign --build-number=${{ github.run_number }}
+
+      # Archive chưa ký: không cần chứng chỉ hay thiết bị đăng ký trên máy build.
+      # Bước export bên dưới ký bản phát hành bằng chứng chỉ do Apple quản lý (cloud signing).
+      - name: Archive
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            archive
+
+      - name: Ký và tải lên App Store Connect
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :teamID string $TEAM_ID" ios/ExportOptions.plist
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+
+      - name: Xoá khoá
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
