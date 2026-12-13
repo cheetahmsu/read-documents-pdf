@@ -49,13 +49,15 @@ Thư viện chính: `cunning_document_scanner`, `google_mlkit_text_recognition`,
 
 1. Cài Flutter bản stable: https://docs.flutter.dev/get-started/install
 2. `flutter pub get`
-3. `flutter test`
+3. `flutter test --exclude-tags screenshots`
 4. `flutter run` (cần điện thoại thật để dùng máy quét và nhận dạng chữ; máy ảo iOS không có máy ảnh)
+
+Tạo lại ảnh chụp màn hình: `flutter test test/screenshots_test.dart --update-goldens --tags screenshots`, rồi chép `test/screenshots/*.png` sang `store/appstore/`.
 
 ## Build và đăng app
 
 - Android: mỗi lần đẩy mã lên nhánh `main`, GitHub tự build file `.apk` (cài thử) và `.aab` (đăng Google Play) ở tab Actions → **Build**. Cách tạo khoá ký và đăng Google Play giống app Nghe Nhạc (xem `GOOGLE_PLAY.md` của app đó), chỉ khác mã gói.
-- iOS: tab Actions → **iOS lên TestFlight** → Run workflow, cần 4 secret Apple như app Lịch Âm (`APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`). Tạo app trên App Store Connect với Bundle ID bên dưới trước khi chạy.
+- iOS: xem [APP_STORE.md](APP_STORE.md). Build chạy trên máy Mac của GitHub (tab Actions → **iOS lên TestFlight**).
 - Khai báo quyền riêng tư trên cả hai cửa hàng: **không thu thập dữ liệu**.
 
 Mã gói (Bundle ID / applicationId): `com.cheetahmsu.quettailieu`.
