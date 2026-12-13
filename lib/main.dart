@@ -39,9 +39,12 @@ Future<List<String>?> scanWithDevice(ScanSource source) async {
 }
 
 class ScanApp extends StatelessWidget {
-  const ScanApp({super.key, required this.state});
+  const ScanApp({super.key, required this.state, this.fontFamily});
 
   final AppState state;
+
+  /// Chỉ dùng khi chụp ảnh màn hình trong kiểm thử.
+  final String? fontFamily;
 
   @override
   Widget build(BuildContext context) {
@@ -51,10 +54,12 @@ class ScanApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: seed),
+        fontFamily: fontFamily,
         useMaterial3: true,
       ),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
+        fontFamily: fontFamily,
         useMaterial3: true,
       ),
       home: HomeScreen(state: state),
