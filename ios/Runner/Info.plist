@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Cần dùng máy ảnh để chụp giấy tờ. Ảnh chỉ lưu trên máy của bạn.</string>
+	<string>The camera is used to scan paper documents. Scans stay on your device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Cần chọn ảnh có sẵn để chuyển thành tài liệu. Ảnh chỉ lưu trên máy của bạn.</string>
+	<string>Photos you pick are turned into documents. They stay on your device.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Quét Tài Liệu</string>
+	<string>Doc Scanner</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -21,7 +21,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Quét Tài Liệu</string>
+	<string>Doc Scanner</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

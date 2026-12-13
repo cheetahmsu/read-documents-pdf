@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:read_documents_pdf/models/ocr.dart';
 
-/// Tạo một dòng OCR từ các từ (chữ, trái, phải) trên cùng độ cao.
+/// Builds an OCR line from words (text, left, right) at the same height.
 OcrLine line(double top, List<(String, double, double)> words, {double h = 20}) {
   final ws = [for (final w in words) OcrWord(w.$1, Rect.fromLTRB(w.$2, top, w.$3, top + h))];
   var r = ws.first.rect;

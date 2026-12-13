@@ -16,15 +16,15 @@ import '../services/ocr_service.dart';
 
 enum ScanSource { camera, gallery }
 
-/// Mở máy quét tài liệu, trả về đường dẫn các ảnh đã cắt và làm phẳng,
-/// hoặc `null` nếu người dùng huỷ.
+/// Opens the document scanner and returns the paths of the cropped, flattened
+/// images, or `null` if the user cancels.
 typedef ScanFunction = Future<List<String>?> Function(ScanSource source);
 
 enum ExportFormat {
   pdf('PDF', 'pdf'),
   word('Word', 'docx'),
   excel('Excel', 'xlsx'),
-  text('Văn bản', 'txt');
+  text('Text', 'txt');
 
   const ExportFormat(this.label, this.extension);
   final String label;
@@ -60,7 +60,7 @@ class AppState extends ChangeNotifier {
       ..insert(0, d);
   }
 
-  /// Quét tài liệu mới. Trả về `null` nếu người dùng huỷ.
+  /// Scans a new document. Returns `null` if the user cancels.
   Future<ScanDocument?> scanNew(ScanSource source) async {
     final paths = await scan(source);
     if (paths == null || paths.isEmpty) return null;
@@ -71,7 +71,7 @@ class AppState extends ChangeNotifier {
     return d;
   }
 
-  /// Thêm trang vào tài liệu có sẵn. Trả về số trang đã thêm.
+  /// Adds pages to an existing document. Returns the number of pages added.
   Future<int> addPages(ScanDocument d, ScanSource source) async {
     final paths = await scan(source);
     if (paths == null || paths.isEmpty) return 0;
@@ -114,7 +114,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Chuyển trang ở [oldIndex] tới vị trí [newIndex] (tính sau khi đã bỏ trang ra).
+  /// Moves the page at [oldIndex] to [newIndex] (counted after removing it).
   Future<void> reorder(ScanDocument d, int oldIndex, int newIndex) async {
     final page = d.pages.removeAt(oldIndex);
     d.pages.insert(newIndex, page);
@@ -123,7 +123,7 @@ class AppState extends ChangeNotifier {
     await store.save(d);
   }
 
-  /// Các trang đang được xử lý ảnh (để hiện vòng quay).
+  /// Pages whose image is being processed (to show a spinner).
   final Set<String> busyPages = {};
 
   Future<void> _rerender(ScanDocument d, ScanPage page) async {
@@ -147,13 +147,13 @@ class AppState extends ChangeNotifier {
 
   Future<void> rotate(ScanDocument d, ScanPage page) async {
     page.quarterTurns = (page.quarterTurns + 1) % 4;
-    // Toạ độ chữ cũ không còn đúng sau khi xoay.
+    // Old text coordinates are wrong after a rotation.
     await store.clearOcr(d, page);
     await _rerender(d, page);
   }
 
   // ---------------------------------------------------------------------------
-  // Nhận dạng chữ
+  // Text recognition
   // ---------------------------------------------------------------------------
 
   Future<OcrPage> recognizePage(ScanDocument d, ScanPage page) async {
@@ -163,7 +163,7 @@ class AppState extends ChangeNotifier {
     return result;
   }
 
-  /// Chạy OCR cho các trang chưa có kết quả. [onProgress] nhận (đã xong, tổng).
+  /// Runs OCR on pages without a result. [onProgress] gets (done, total).
   Future<void> ensureOcr(
     ScanDocument d, {
     void Function(int done, int total)? onProgress,
@@ -193,11 +193,11 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------------------
-  // Xuất file
+  // Export
   // ---------------------------------------------------------------------------
 
-  /// Xuất tài liệu ra file. Với Word, Excel và Văn bản, cần chạy [ensureOcr]
-  /// trước. Với PDF, trang nào đã có OCR thì kèm lớp chữ ẩn.
+  /// Exports the document to a file. Word, Excel and Text need [ensureOcr]
+  /// first. In a PDF, pages with OCR get an invisible text layer.
   Future<File> export(
     ScanDocument d,
     ExportFormat format, {
@@ -231,7 +231,7 @@ class AppState extends ChangeNotifier {
           final o = await store.loadOcr(d, page);
           List<List<String>> rows;
           if (o == null) {
-            // Chưa có vị trí chữ: mỗi dòng là một hàng, tách cột theo tab.
+            // No text positions: one row per line, columns split on tabs.
             rows = [
               for (final line in (await pageText(d, page)).split('\n'))
                 if (line.trim().isNotEmpty) line.split('\t'),
@@ -239,12 +239,12 @@ class AppState extends ChangeNotifier {
           } else {
             rows = buildTable(o);
           }
-          sheets.add(Sheet('Trang ${i + 1}', rows));
+          sheets.add(Sheet('Page ${i + 1}', rows));
         }
         bytes = buildXlsx(sheets);
       case ExportFormat.text:
         final parts = [for (final page in d.pages) await pageText(d, page)];
-        // Có BOM để Notepad trên Windows đọc đúng tiếng Việt.
+        // BOM so Windows Notepad reads accented text correctly.
         bytes = Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(parts.join('\n\n'))]);
     }
     await out.writeAsBytes(bytes, flush: true);

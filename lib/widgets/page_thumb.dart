@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-/// Ảnh trang thu nhỏ, có viền mảnh như tờ giấy.
+/// Page thumbnail with a thin paper-like border.
 class PageThumb extends StatelessWidget {
   const PageThumb({super.key, required this.file, this.cacheWidth = 400, this.fit = BoxFit.cover});
 

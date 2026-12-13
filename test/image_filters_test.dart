@@ -5,8 +5,8 @@ import 'package:image/image.dart' as img;
 import 'package:read_documents_pdf/models/document.dart';
 import 'package:read_documents_pdf/services/image_filters.dart';
 
-/// Trang giấy giả: nền sáng dần từ 140 (bóng tối bên trái) tới 220,
-/// có các vạch "chữ" tối.
+/// Fake paper page: background going from 140 (shadow on the left) to 220,
+/// with dark "text" bars.
 img.Image fakePage({int w = 400, int h = 300}) {
   final im = img.Image(width: w, height: h);
   for (var y = 0; y < h; y++) {
@@ -26,17 +26,17 @@ double lum(img.Image im, int x, int y) {
 }
 
 void main() {
-  test('Làm rõ: xoá bóng, giấy thành trắng, chữ vẫn tối', () {
+  test('Enhance: removes shadow, paper turns white, text stays dark', () {
     final out = applyFilter(fakePage(), PageFilter.auto);
-    // Điểm giấy ở vùng tối và vùng sáng đều gần trắng.
+    // Paper pixels in both the shadow and the light area are near white.
     expect(lum(out, 40, 20), greaterThan(245));
     expect(lum(out, 380, 20), greaterThan(245));
-    // Điểm chữ vẫn tối.
+    // Text pixels stay dark.
     expect(lum(out, 10, 2), lessThan(60));
     expect(lum(out, 360, 2), lessThan(60));
   });
 
-  test('Đen trắng: chỉ còn 0 và 255', () {
+  test('B&W: only 0 and 255 remain', () {
     final out = applyFilter(fakePage(), PageFilter.bw);
     final values = <num>{};
     for (final p in out) {
@@ -47,13 +47,13 @@ void main() {
     expect(lum(out, 40, 20), 255);
   });
 
-  test('Xám: một kênh màu', () {
+  test('Gray: one channel', () {
     final out = applyFilter(fakePage(), PageFilter.gray);
     expect(out.numChannels, 1);
     expect(lum(out, 40, 20), greaterThan(245));
   });
 
-  test('renderPage xoay và thu nhỏ ảnh lớn', () {
+  test('renderPage rotates and downsizes large images', () {
     final big = img.Image(width: 4000, height: 1000);
     img.fill(big, color: img.ColorRgb8(200, 200, 200));
     final jpg = img.encodeJpg(big);
@@ -62,7 +62,7 @@ void main() {
     expect(out.height, maxPageSide);
   });
 
-  test('renderPage ảnh đen trắng ra JPEG xám, không bị lệch màu', () {
+  test('renderPage writes gray JPEG without a colour cast', () {
     final jpg = img.encodeJpg(fakePage());
     for (final f in [PageFilter.gray, PageFilter.bw]) {
       final out = img.decodeJpg(renderPage(jpg, f, 0))!;
@@ -73,7 +73,7 @@ void main() {
     }
   });
 
-  test('otsuThreshold tách hai đỉnh', () {
+  test('otsuThreshold separates two peaks', () {
     final data = List<int>.generate(1000, (i) => i.isEven ? 30 : 220);
     final t = otsuThreshold(Uint8List.fromList(data));
     expect(t, inInclusiveRange(30, 219));

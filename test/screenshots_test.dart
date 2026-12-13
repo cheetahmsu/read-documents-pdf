@@ -1,5 +1,5 @@
-// Tạo ảnh chụp màn hình cho App Store / Google Play.
-// Chạy: flutter test test/screenshots_test.dart --update-goldens --tags screenshots
+// Renders store screenshots for the App Store / Google Play.
+// Run: flutter test test/screenshots_test.dart --update-goldens --tags screenshots
 @Tags(['screenshots'])
 library;
 
@@ -27,12 +27,12 @@ Future<void> _loadFont(String family, List<String> files) async {
   await loader.load();
 }
 
-/// Kết quả OCR dựng từ chữ đã vẽ lên ảnh mẫu.
+/// OCR result built from the text drawn on the sample image.
 OcrPage _ocrOf(String name) {
   final items = (jsonDecode(File('$fixtures/$name.json').readAsStringSync()) as List).cast<List>();
   Rect r(List v) => Rect.fromLTRB((v[0] as num).toDouble(), (v[1] as num).toDouble(),
       (v[2] as num).toDouble(), (v[3] as num).toDouble());
-  // Gộp các mục cùng độ cao thành một dòng.
+  // Merge items at the same height into one line.
   final lines = <OcrLine>[];
   final sorted = [...items]..sort((a, b) => (r(a[1]).top - r(b[1]).top).sign.toInt());
   for (final it in sorted) {
@@ -46,14 +46,15 @@ OcrPage _ocrOf(String name) {
       lines.add(OcrLine(it[0] as String, rect, words));
     }
   }
-  // Dòng sát nhau thành một đoạn.
+  // Lines close together form one paragraph.
   final blocks = <OcrBlock>[];
   for (final l in lines) {
     final prev = blocks.isEmpty ? null : blocks.last;
     if (prev != null &&
-        l.rect.top - prev.rect.bottom < l.rect.height * 1.2 &&
+        l.rect.top - prev.lines.last.rect.top < 70 &&
         l.rect.height < 50 &&
-        !l.text.startsWith('Điều')) {
+        !RegExp(r'^\d\. ').hasMatch(l.text) &&
+        !l.text.contains(':')) {
       blocks[blocks.length - 1] = OcrBlock(prev.rect.expandToInclude(l.rect), [...prev.lines, l]);
     } else {
       blocks.add(OcrBlock(l.rect, [l]));
@@ -78,10 +79,10 @@ Future<AppState> _state(Directory tmp) async {
     return d;
   }
 
-  await doc('Giấy mời họp phụ huynh', ['giay_moi'], DateTime(2026, 12, 8, 7, 45));
-  await doc('Hợp đồng thuê nhà', ['hop_dong', 'hop_dong_2'], DateTime(2026, 12, 10, 15, 20), ocr: true);
-  await doc('Hoá đơn quán cà phê', ['hoa_don'], DateTime(2026, 12, 12, 9, 5), ocr: true);
-  await doc('Bảng lương tháng 11', ['hoa_don', 'giay_moi'], DateTime(2026, 11, 30, 17, 0));
+  await doc('Class 5A parent meeting', ['notice'], DateTime(2026, 12, 8, 7, 45));
+  await doc('Lease agreement', ['lease', 'lease_2'], DateTime(2026, 12, 10, 15, 20), ocr: true);
+  await doc('Café receipt', ['receipt'], DateTime(2026, 12, 12, 9, 5), ocr: true);
+  await doc('November expenses', ['receipt', 'notice'], DateTime(2026, 11, 30, 17, 0));
   await s.load();
   return s;
 }
@@ -93,7 +94,7 @@ void main() {
     await _loadFont('MaterialIcons', ['$dir/MaterialIcons-Regular.otf']);
   });
 
-  // iPhone 6,3": 1206 x 2622 px = 402 x 874 điểm x3.
+  // iPhone 6,3": 1206 x 2622 px = 402 x 874 points x3.
   Future<void> shoot(WidgetTester tester, String name, {Future<void> Function(WidgetTester, AppState)? before}) async {
     tester.view.physicalSize = const Size(1206, 2622);
     tester.view.devicePixelRatio = 3;
@@ -113,25 +114,25 @@ void main() {
     debugDisableShadows = true;
   }
 
-  testWidgets('1 danh sách', (t) => shoot(t, '1_danh_sach'));
+  testWidgets('1 documents', (t) => shoot(t, '1_documents'));
 
-  testWidgets('2 tài liệu', (t) => shoot(t, '2_tai_lieu', before: (t, s) async {
-        await t.tap(find.text('Hợp đồng thuê nhà'));
+  testWidgets('2 document', (t) => shoot(t, '2_document', before: (t, s) async {
+        await t.tap(find.text('Lease agreement'));
         await t.pumpAndSettle();
       }));
 
-  testWidgets('3 trang', (t) => shoot(t, '3_trang', before: (t, s) async {
-        await t.tap(find.text('Hoá đơn quán cà phê'));
+  testWidgets('3 page', (t) => shoot(t, '3_page', before: (t, s) async {
+        await t.tap(find.text('Café receipt'));
         await t.pumpAndSettle();
         await settleImages(t);
         await t.tap(find.text('1'));
         await t.pumpAndSettle();
       }));
 
-  testWidgets('4 chữ', (t) => shoot(t, '4_chu', before: (t, s) async {
-        await t.tap(find.text('Hợp đồng thuê nhà'));
+  testWidgets('4 text', (t) => shoot(t, '4_text', before: (t, s) async {
+        await t.tap(find.text('Lease agreement'));
         await t.pumpAndSettle();
-        await t.tap(find.byTooltip('Nhận dạng chữ'));
+        await t.tap(find.byTooltip('Recognize text'));
         for (var i = 0; i < 100 && find.byType(TextField).evaluate().isEmpty; i++) {
           await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
           await t.pump(const Duration(milliseconds: 50));
@@ -139,15 +140,15 @@ void main() {
         await t.pumpAndSettle();
       }));
 
-  testWidgets('5 xuất', (t) => shoot(t, '5_xuat', before: (t, s) async {
-        await t.tap(find.text('Hoá đơn quán cà phê'));
+  testWidgets('5 export', (t) => shoot(t, '5_export', before: (t, s) async {
+        await t.tap(find.text('Café receipt'));
         await t.pumpAndSettle();
-        await t.tap(find.byTooltip('Xuất và chia sẻ'));
+        await t.tap(find.byTooltip('Export & share'));
         await t.pumpAndSettle();
       }));
 }
 
-/// Đợi ảnh từ file được giải mã thật (cần thời gian thực, không phải giả lập).
+/// Waits for file images to really decode (needs real time, not fake time).
 Future<void> settleImages(WidgetTester tester) async {
   for (var i = 0; i < 30; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));

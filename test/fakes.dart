@@ -26,7 +26,7 @@ class FakeOcr implements OcrEngine {
   Future<void> dispose() async {}
 }
 
-/// Máy quét giả: mỗi lần trả về [pages] ảnh JPEG mới.
+/// Fake scanner: returns [pages] new JPEG images each time.
 class FakeScanner {
   FakeScanner(this.dir, {this.pages = 2});
   final Directory dir;

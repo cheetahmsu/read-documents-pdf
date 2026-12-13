@@ -28,16 +28,16 @@ class _DocumentScreenState extends State<DocumentScreen> {
     setState(() => _adding = true);
     try {
       final n = await state.addPages(doc, source);
-      if (n > 0 && mounted) showSnack(context, 'Đã thêm $n trang');
+      if (n > 0 && mounted) showSnack(context, n == 1 ? 'Added 1 page' : 'Added $n pages');
     } catch (e) {
-      if (mounted) showSnack(context, 'Không thêm được trang: $e');
+      if (mounted) showSnack(context, 'Could not add pages: $e');
     } finally {
       if (mounted) setState(() => _adding = false);
     }
   }
 
   Future<void> _rename() async {
-    final name = await askName(context, title: 'Đổi tên', initial: doc.name);
+    final name = await askName(context, title: 'Rename', initial: doc.name);
     if (name != null) await state.rename(doc, name);
   }
 
@@ -51,7 +51,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
   }
 
   Future<void> _deleteDoc() async {
-    if (await confirm(context, 'Xoá tài liệu?', 'Xoá "${doc.name}" và ${doc.pages.length} trang. Không khôi phục được.')) {
+    if (await confirm(context, 'Delete document?', '"${doc.name}" and all its pages will be deleted. This cannot be undone.')) {
       await state.deleteDocument(doc);
       if (mounted) Navigator.of(context).pop();
     }
@@ -72,18 +72,18 @@ class _DocumentScreenState extends State<DocumentScreen> {
                 ? [
                     TextButton(
                       onPressed: () => setState(() => _reordering = false),
-                      child: const Text('Xong'),
+                      child: const Text('Done'),
                     ),
                   ]
                 : [
                     IconButton(
-                      tooltip: 'Nhận dạng chữ',
+                      tooltip: 'Recognize text',
                       icon: const Icon(Icons.text_snippet_outlined),
                       onPressed: doc.pages.isEmpty ? null : _openText,
                     ),
                     Builder(
                       builder: (btnContext) => IconButton(
-                        tooltip: 'Xuất và chia sẻ',
+                        tooltip: 'Export & share',
                         icon: const Icon(Icons.ios_share),
                         onPressed: doc.pages.isEmpty ? null : () => showExportSheet(btnContext, state, doc),
                       ),
@@ -104,19 +104,19 @@ class _DocumentScreenState extends State<DocumentScreen> {
                         }
                       },
                       itemBuilder: (_) => [
-                        const PopupMenuItem(value: 'gallery', child: Text('Thêm trang từ ảnh có sẵn')),
+                        const PopupMenuItem(value: 'gallery', child: Text('Add pages from photos')),
                         if (doc.pages.length > 1)
-                          const PopupMenuItem(value: 'reorder', child: Text('Sắp xếp trang')),
-                        const PopupMenuItem(value: 'rename', child: Text('Đổi tên')),
+                          const PopupMenuItem(value: 'reorder', child: Text('Reorder pages')),
+                        const PopupMenuItem(value: 'rename', child: Text('Rename')),
                         if (doc.pages.isNotEmpty)
-                          const PopupMenuItem(value: 'reocr', child: Text('Nhận dạng chữ lại')),
-                        const PopupMenuItem(value: 'delete', child: Text('Xoá tài liệu')),
+                          const PopupMenuItem(value: 'reocr', child: Text('Recognize text again')),
+                        const PopupMenuItem(value: 'delete', child: Text('Delete document')),
                       ],
                     ),
                   ],
           ),
           body: doc.pages.isEmpty
-              ? const Center(child: Text('Chưa có trang nào. Bấm Thêm trang để quét.'))
+              ? const Center(child: Text('No pages yet. Tap Add page to scan.'))
               : _reordering
                   ? _ReorderList(state: state, doc: doc)
                   : GridView.builder(
@@ -166,7 +166,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
                   icon: _adding
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.add_a_photo_outlined),
-                  label: const Text('Thêm trang'),
+                  label: const Text('Add page'),
                 ),
         );
       },
@@ -215,7 +215,7 @@ class _ReorderList extends StatelessWidget {
               height: 56,
               child: PageThumb(file: state.store.renderedFile(doc, page), cacheWidth: 120),
             ),
-            title: Text('Trang ${i + 1}'),
+            title: Text('Page ${i + 1}'),
             trailing: const Icon(Icons.drag_handle),
           ),
         );

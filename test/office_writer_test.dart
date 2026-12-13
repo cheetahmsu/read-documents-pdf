@@ -20,12 +20,12 @@ void main() {
     expect(columnName(702), 'AAA');
   });
 
-  test('xmlEscape bỏ ký tự điều khiển và thoát ký tự đặc biệt', () {
+  test('xmlEscape drops control characters and escapes special ones', () {
     expect(xmlEscape('a<b>&"c"\u0001'), 'a&lt;b&gt;&amp;&quot;c&quot;');
     expect(xmlEscape('Tiếng Việt'), 'Tiếng Việt');
   });
 
-  test('docx hợp lệ, có ngắt trang giữa các trang', () {
+  test('docx is valid, with page breaks between pages', () {
     final files = unzip(buildDocx(['Đoạn một\n\nĐoạn <hai>', 'Trang hai'], title: 'Hợp đồng'));
     expect(files.keys, containsAll(['[Content_Types].xml', '_rels/.rels', 'word/document.xml', 'word/styles.xml']));
     for (final xml in files.values) {
@@ -37,7 +37,7 @@ void main() {
     expect(doc.findAllElements('w:br').single.getAttribute('w:type'), 'page');
   });
 
-  test('xlsx hợp lệ, số thành ô số, chữ thành ô chữ', () {
+  test('xlsx is valid, numbers become number cells, text stays text', () {
     final files = unzip(buildXlsx([
       Sheet('Trang 1', [
         ['Tên', 'Số tiền'],

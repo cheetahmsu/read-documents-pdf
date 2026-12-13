@@ -6,7 +6,7 @@ import '../widgets/common.dart';
 import '../widgets/page_thumb.dart';
 import 'text_screen.dart';
 
-/// Xem từng trang, đổi bộ lọc, xoay, xoá, xem chữ đã nhận dạng.
+/// Views pages one by one: change filter, rotate, delete, view recognized text.
 class PageScreen extends StatefulWidget {
   const PageScreen({
     super.key,
@@ -37,7 +37,7 @@ class _PageScreenState extends State<PageScreen> {
   }
 
   Future<void> _delete(ScanPage page) async {
-    if (!await confirm(context, 'Xoá trang?', 'Xoá trang ${_index + 1}.')) return;
+    if (!await confirm(context, 'Delete page?', 'Page ${_index + 1} will be deleted.')) return;
     await state.deletePage(doc, page);
     if (!mounted) return;
     if (doc.pages.isEmpty) {
@@ -68,7 +68,7 @@ class _PageScreenState extends State<PageScreen> {
         builder: (_) => TextScreen(state: state, document: doc, onlyPage: page),
       ));
     } catch (e) {
-      if (mounted) showSnack(context, 'Không nhận dạng được chữ: $e');
+      if (mounted) showSnack(context, 'Text recognition failed: $e');
     }
   }
 
@@ -83,20 +83,20 @@ class _PageScreenState extends State<PageScreen> {
         final busy = state.busyPages.contains(page.id);
         return Scaffold(
           appBar: AppBar(
-            title: Text('Trang ${index + 1}/${doc.pages.length}'),
+            title: Text('Page ${index + 1} of ${doc.pages.length}'),
             actions: [
               IconButton(
-                tooltip: 'Xoay',
+                tooltip: 'Rotate',
                 icon: const Icon(Icons.rotate_right),
                 onPressed: busy ? null : () => state.rotate(doc, page),
               ),
               IconButton(
-                tooltip: 'Chữ trên trang',
+                tooltip: 'Page text',
                 icon: const Icon(Icons.text_snippet_outlined),
                 onPressed: busy ? null : () => _text(page),
               ),
               IconButton(
-                tooltip: 'Xoá trang',
+                tooltip: 'Delete page',
                 icon: const Icon(Icons.delete_outline),
                 onPressed: busy ? null : () => _delete(page),
               ),

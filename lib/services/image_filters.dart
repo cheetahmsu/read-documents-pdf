@@ -5,20 +5,20 @@ import 'package:image/image.dart' as img;
 
 import '../models/document.dart';
 
-/// Cạnh dài tối đa của ảnh trang (pixel). 3000px cho khổ A4 ≈ 250 dpi,
-/// đủ nét để in và để nhận dạng chữ.
+/// Maximum long side of a page image in pixels. 3000 px on A4 is about
+/// 250 dpi, sharp enough for printing and text recognition.
 const int maxPageSide = 3000;
 
-/// Chất lượng JPEG cho ảnh trang.
+/// JPEG quality of page images.
 const int pageJpegQuality = 85;
 
-/// Đọc ảnh gốc, xoay, thu nhỏ và áp bộ lọc. Trả về JPEG.
+/// Decodes the source image, rotates, downsizes and filters it. Returns JPEG.
 ///
-/// Hàm thuần Dart, chạy được trong isolate (`Isolate.run`).
+/// Pure Dart, safe to run in an isolate (`Isolate.run`).
 Uint8List renderPage(Uint8List sourceBytes, PageFilter filter, int quarterTurns) {
   var image = img.decodeImage(sourceBytes);
   if (image == null) {
-    throw const FormatException('Không đọc được ảnh');
+    throw const FormatException('Could not read the image');
   }
   image = img.bakeOrientation(image);
   final turns = quarterTurns % 4;
@@ -33,13 +33,13 @@ Uint8List renderPage(Uint8List sourceBytes, PageFilter filter, int quarterTurns)
   }
   var out = applyFilter(image, filter);
   if (out.numChannels == 1) {
-    // Bộ mã JPEG cần ảnh 3 kênh, ảnh xám 1 kênh sẽ bị ra màu đỏ.
+    // The JPEG encoder needs 3 channels; a 1-channel gray image comes out red.
     out = _grayToRgb(out);
   }
   return img.encodeJpg(out, quality: pageJpegQuality);
 }
 
-/// Áp bộ lọc lên ảnh (RGB). Trả về ảnh mới.
+/// Applies a filter to an RGB image. Returns a new image.
 img.Image applyFilter(img.Image image, PageFilter filter) {
   if (filter == PageFilter.original) return image;
 
@@ -77,7 +77,7 @@ img.Image applyFilter(img.Image image, PageFilter filter) {
     case PageFilter.bw:
       final norm = normalizeGray(gray, bg);
       final t = otsuThreshold(norm);
-      // Dịch ngưỡng lên một chút để nét chữ mảnh không bị mất.
+      // Raise the threshold a little so thin strokes are not lost.
       final threshold = math.min(t + 10, 235);
       final out = Uint8List(w * h);
       for (var i = 0; i < out.length; i++) {
@@ -87,10 +87,10 @@ img.Image applyFilter(img.Image image, PageFilter filter) {
   }
 }
 
-/// Tăng tương phản phần sáng: giấy gần trắng thành trắng hẳn, chữ đậm hơn.
+/// Boosts highlights: near-white paper becomes white, text gets darker.
 int _whiten(int v) {
   if (v >= 235) return 255;
-  // Kéo giãn 0..235 thành 0..255 với đường cong nhẹ làm đậm phần tối.
+  // Stretch 0..235 to 0..255 with a gentle curve that darkens shadows.
   final x = v / 235.0;
   final y = math.pow(x, 1.25) * 255;
   return y.round().clamp(0, 255);
@@ -128,7 +128,7 @@ Uint8List toGray(Uint8List rgb, int w, int h) {
   return g;
 }
 
-/// Chia độ sáng mỗi điểm cho độ sáng nền giấy quanh nó: xoá bóng và vết ố.
+/// Divides each pixel by the local paper brightness: removes shadows and stains.
 Uint8List normalizeGray(Uint8List gray, Uint8List bg) {
   final out = Uint8List(gray.length);
   for (var i = 0; i < gray.length; i++) {
@@ -138,17 +138,16 @@ Uint8List normalizeGray(Uint8List gray, Uint8List bg) {
   return out;
 }
 
-/// Ước lượng màu nền giấy ở từng điểm.
+/// Estimates the paper background brightness at every pixel.
 ///
-/// Thu nhỏ ảnh xám, lấy giá trị sáng nhất trong lân cận (xoá chữ tối),
-/// làm mờ, rồi phóng lại kích thước gốc bằng nội suy song tuyến.
+/// Downsizes the gray image, takes the brightest value in each neighbourhood
+/// (removing dark text), blurs, then scales back up with bilinear interpolation.
 Uint8List estimateBackground(Uint8List gray, int w, int h) {
   const cell = 16;
   final sw = math.max(1, (w / cell).ceil());
   final sh = math.max(1, (h / cell).ceil());
 
-  // 1. Mỗi ô lấy phân vị sáng (gần max nhưng bỏ điểm nhiễu): dùng trung bình
-  //    của nửa sáng hơn bằng cách lấy max của trung bình từng hàng nhỏ.
+  // 1. Brightest value of each cell.
   var small = Float64List(sw * sh);
   for (var cy = 0; cy < sh; cy++) {
     final y0 = cy * cell;
@@ -168,16 +167,16 @@ Uint8List estimateBackground(Uint8List gray, int w, int h) {
     }
   }
 
-  // 2. Giãn nở (max) để phủ qua các vùng chữ đậm/ảnh lớn hơn một ô.
+  // 2. Dilate (max) to cover bold text or pictures larger than one cell.
   for (var pass = 0; pass < 2; pass++) {
     small = _maxFilter(small, sw, sh);
   }
-  // 3. Làm mờ cho mượt.
+  // 3. Blur to smooth it.
   for (var pass = 0; pass < 3; pass++) {
     small = _boxBlur(small, sw, sh);
   }
 
-  // 4. Phóng về kích thước gốc.
+  // 4. Scale back to full size.
   final bg = Uint8List(w * h);
   for (var y = 0; y < h; y++) {
     final fy = ((y + 0.5) / cell - 0.5).clamp(0.0, sh - 1.0);
@@ -240,7 +239,7 @@ Float64List _boxBlur(Float64List src, int w, int h) {
   return out;
 }
 
-/// Ngưỡng Otsu trên ảnh xám.
+/// Otsu threshold of a gray image.
 int otsuThreshold(Uint8List gray) {
   final hist = List<int>.filled(256, 0);
   for (final v in gray) {

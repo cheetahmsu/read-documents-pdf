@@ -9,12 +9,12 @@ import '../models/document.dart';
 import '../models/ocr.dart';
 import 'image_filters.dart';
 
-/// Lưu tài liệu trong thư mục riêng của app, mỗi tài liệu một thư mục con
-/// có file `doc.json` và ảnh các trang. Không có gì rời khỏi máy.
+/// Stores documents in the app's private folder: one sub-folder per document
+/// with a `doc.json` file and the page images. Nothing leaves the device.
 class DocumentStore {
   DocumentStore(this.root);
 
-  /// Thư mục gốc chứa các tài liệu.
+  /// Root folder that holds the documents.
   final Directory root;
 
   static final _rand = Random();
@@ -42,7 +42,7 @@ class DocumentStore {
         final json = jsonDecode(await f.readAsString()) as Map;
         docs.add(ScanDocument.fromJson(json.cast<String, Object?>()));
       } catch (_) {
-        // Bỏ qua tài liệu hỏng thay vì làm app không mở được.
+        // Skip a broken document instead of failing to start the app.
       }
     }
     docs.sort((a, b) => b.updated.compareTo(a.updated));
@@ -69,7 +69,7 @@ class DocumentStore {
     if (await dir.exists()) await dir.delete(recursive: true);
   }
 
-  /// Chép ảnh từ máy quét vào tài liệu và tạo ảnh trang đã lọc.
+  /// Copies a scanned image into the document and renders the filtered page.
   Future<ScanPage> addPage(
     ScanDocument d,
     String imagePath, {
@@ -89,7 +89,7 @@ class DocumentStore {
     return page;
   }
 
-  /// Tạo lại ảnh hiển thị của trang theo bộ lọc và góc xoay hiện tại.
+  /// Re-renders the page image with the current filter and rotation.
   Future<void> render(ScanDocument d, ScanPage page, {bool bumpVersion = true}) async {
     final old = renderedFile(d, page);
     final bytes = await fileOf(d, page.source).readAsBytes();
@@ -129,7 +129,7 @@ class DocumentStore {
     await save(d);
   }
 
-  /// Xoá kết quả OCR cũ (khi trang bị xoay, vì toạ độ không còn đúng).
+  /// Clears old OCR results (after a rotation the coordinates are wrong).
   Future<void> clearOcr(ScanDocument d, ScanPage page) async {
     final f = fileOf(d, page.ocrName);
     if (await f.exists()) await f.delete();
@@ -137,11 +137,11 @@ class DocumentStore {
     page.editedText = null;
   }
 
-  /// Thư mục tạm cho file xuất ra để chia sẻ.
+  /// Temporary folder for exported files that are about to be shared.
   Future<Directory> exportDir() async {
     final dir = Directory(p.join(root.parent.path, 'exports'));
     if (await dir.exists()) {
-      // Dọn file xuất cũ.
+      // Remove old exports.
       await for (final e in dir.list()) {
         try {
           await e.delete(recursive: true);
@@ -154,12 +154,12 @@ class DocumentStore {
   }
 }
 
-/// Tên file an toàn từ tên tài liệu (giữ dấu tiếng Việt).
+/// Safe file name from a document name (keeps accented letters).
 String safeFileName(String name) {
   final s = name
       .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '-')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
-  if (s.isEmpty) return 'Tai-lieu';
+  if (s.isEmpty) return 'Document';
   return s.length > 80 ? s.substring(0, 80).trim() : s;
 }

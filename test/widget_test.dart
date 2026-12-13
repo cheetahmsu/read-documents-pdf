@@ -10,16 +10,16 @@ void main() {
   setUp(() => tmp = Directory.systemTemp.createTempSync('scanui'));
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  testWidgets('màn hình chính trống, quét xong mở tài liệu', (tester) async {
+  testWidgets('empty home screen, scanning opens the document', (tester) async {
     final state = makeState(tmp);
     await tester.runAsync(state.load);
     await tester.pumpWidget(ScanApp(state: state));
     await tester.pump();
-    expect(find.text('Chưa có tài liệu nào'), findsOneWidget);
+    expect(find.text('No documents yet'), findsOneWidget);
 
     await tester.runAsync(() async {
-      await tester.tap(find.text('Quét'));
-      // Chờ máy quét giả và xử lý ảnh trong isolate.
+      await tester.tap(find.text('Scan'));
+      // Wait for the fake scanner and the image processing isolate.
       for (var i = 0; i < 100 && state.documents.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }
@@ -29,12 +29,12 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pumpAndSettle();
-    expect(find.text('Thêm trang'), findsOneWidget);
+    expect(find.text('Add page'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.textContaining('2 trang'), findsOneWidget);
+    expect(find.textContaining('2 pages'), findsOneWidget);
   });
 }

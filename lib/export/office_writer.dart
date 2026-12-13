@@ -5,7 +5,7 @@ import 'package:archive/archive.dart';
 
 import 'table_builder.dart';
 
-/// Thoát ký tự cho XML và bỏ các ký tự điều khiển XML không cho phép.
+/// Escapes text for XML and drops control characters XML does not allow.
 String xmlEscape(String s) {
   final b = StringBuffer();
   for (final r in s.runes) {
@@ -43,8 +43,8 @@ const _xmlHeader = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 // Word (.docx)
 // ---------------------------------------------------------------------------
 
-/// Tạo file Word. Mỗi phần tử của [pages] là văn bản của một trang;
-/// mỗi dòng không trống là một đoạn. Các trang ngăn cách bằng ngắt trang.
+/// Builds a Word file. Each item of [pages] is the text of one page; every
+/// non-empty line becomes a paragraph. Pages are separated by page breaks.
 Uint8List buildDocx(List<String> pages, {String title = ''}) {
   final body = StringBuffer();
   for (var i = 0; i < pages.length; i++) {
@@ -73,7 +73,7 @@ Uint8List buildDocx(List<String> pages, {String title = ''}) {
       '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
       '<w:docDefaults><w:rPrDefault><w:rPr>'
       '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman"/>'
-      '<w:sz w:val="26"/><w:szCs w:val="26"/><w:lang w:val="vi-VN"/>'
+      '<w:sz w:val="26"/><w:szCs w:val="26"/><w:lang w:val="en-US"/>'
       '</w:rPr></w:rPrDefault>'
       '<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault>'
       '</w:docDefaults>'
@@ -113,14 +113,14 @@ Uint8List buildDocx(List<String> pages, {String title = ''}) {
 // Excel (.xlsx)
 // ---------------------------------------------------------------------------
 
-/// Một trang tính.
+/// One worksheet.
 class Sheet {
   Sheet(this.name, this.rows);
   final String name;
   final List<List<String>> rows;
 }
 
-/// Tên cột Excel: 0 → A, 25 → Z, 26 → AA.
+/// Excel column name: 0 → A, 25 → Z, 26 → AA.
 String columnName(int index) {
   var n = index + 1;
   final b = StringBuffer();
@@ -134,7 +134,7 @@ String columnName(int index) {
 
 String _sheetName(String name, Set<String> used) {
   var s = name.replaceAll(RegExp(r'[\\/?*\[\]:]'), ' ').trim();
-  if (s.isEmpty) s = 'Trang';
+  if (s.isEmpty) s = 'Page';
   if (s.length > 31) s = s.substring(0, 31);
   var candidate = s;
   var i = 2;
@@ -147,9 +147,9 @@ String _sheetName(String name, Set<String> used) {
   return candidate;
 }
 
-/// Tạo file Excel. Ô nào đọc được thành số thì ghi dạng số để tính toán được.
+/// Builds an Excel file. Cells that parse as numbers are written as numbers.
 Uint8List buildXlsx(List<Sheet> sheets) {
-  if (sheets.isEmpty) sheets = [Sheet('Trang 1', const [])];
+  if (sheets.isEmpty) sheets = [Sheet('Page 1', const [])];
   final used = <String>{};
   final names = [for (final s in sheets) _sheetName(s.name, used)];
 

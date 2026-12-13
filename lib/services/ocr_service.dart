@@ -5,8 +5,8 @@ import 'package:image/image.dart' as img;
 
 import '../models/ocr.dart';
 
-/// Nhận dạng chữ ngay trên máy bằng ML Kit (bộ chữ Latin, có tiếng Việt).
-/// Mô hình được đóng gói sẵn trong app nên chạy được khi không có mạng.
+/// On-device text recognition with ML Kit (Latin script, includes Vietnamese).
+/// The model is bundled with the app, so it works without a network.
 abstract class OcrEngine {
   Future<OcrPage> recognize(File image);
   Future<void> dispose();
@@ -40,7 +40,7 @@ class MlKitOcrEngine implements OcrEngine {
     final bytes = await f.readAsBytes();
     final decoder = img.findDecoderForData(bytes);
     final info = decoder?.startDecode(bytes);
-    if (info == null) throw const FormatException('Không đọc được kích thước ảnh');
+    if (info == null) throw const FormatException('Could not read the image size');
     return (info.width, info.height);
   }
 

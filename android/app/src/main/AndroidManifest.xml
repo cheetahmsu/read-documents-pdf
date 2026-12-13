@@ -1,10 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- App chạy offline hoàn toàn: gỡ quyền Internet mà thư viện có thể thêm vào. -->
+    <!-- Fully offline app: remove the Internet permission libraries may add. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 
     <application
-        android:label="Quét Tài Liệu"
+        android:label="Doc Scanner"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

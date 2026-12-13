@@ -1,13 +1,13 @@
-# Build app iOS trên máy Mac của GitHub và tải thẳng lên App Store Connect / TestFlight.
-# Chạy bằng tay: tab Actions → "iOS lên TestFlight" → Run workflow.
+# Builds the iOS app on a GitHub Mac and uploads it to App Store Connect / TestFlight.
+# Run manually: Actions tab → "iOS to TestFlight" → Run workflow.
 #
-# Cần 4 secret (Settings → Secrets and variables → Actions):
-#   APPLE_TEAM_ID              mã Team 10 ký tự (developer.apple.com → Membership)
-#   ASC_KEY_ID                 Key ID của khoá API App Store Connect
+# Needs 4 secrets (Settings → Secrets and variables → Actions):
+#   APPLE_TEAM_ID              10-character Team ID (developer.apple.com → Membership)
+#   ASC_KEY_ID                 Key ID of the App Store Connect API key
 #   ASC_ISSUER_ID              Issuer ID (trang Users and Access → Integrations)
-#   ASC_KEY_P8                 toàn bộ nội dung file AuthKey_XXXX.p8
-# Khoá API cần vai trò "Admin" để Xcode tự tạo chứng chỉ và hồ sơ ký.
-name: iOS lên TestFlight
+#   ASC_KEY_P8                 full contents of the AuthKey_XXXX.p8 file
+# The API key needs the "Admin" role so Xcode can create certificates and profiles.
+name: iOS to TestFlight
 
 on:
   workflow_dispatch:
@@ -28,17 +28,17 @@ jobs:
       - run: flutter pub get
       - run: flutter test --exclude-tags screenshots
 
-      - name: Ghi khoá API
+      - name: Write API key
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           echo "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
 
-      - name: Chuẩn bị cấu hình iOS (số build tăng theo lần chạy)
+      - name: Prepare iOS config (build number = run number)
         run: flutter build ios --release --config-only --no-codesign --build-number=${{ github.run_number }}
 
-      # Archive chưa ký: không cần chứng chỉ hay thiết bị đăng ký trên máy build.
-      # Bước export bên dưới ký bản phát hành bằng chứng chỉ do Apple quản lý (cloud signing).
+      # Unsigned archive: no certificate or registered device needed on the build machine.
+      # The export step below signs the release with an Apple-managed certificate (cloud signing).
       - name: Archive
         env:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -50,7 +50,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             archive
 
-      - name: Ký và tải lên App Store Connect
+      - name: Sign and upload to App Store Connect
         env:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -66,6 +66,6 @@ jobs:
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID"
 
-      - name: Xoá khoá
+      - name: Delete key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"

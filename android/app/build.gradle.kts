@@ -7,8 +7,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Khoá ký bản phát hành: đọc từ android/key.properties (không đưa lên GitHub).
-// Nếu chưa có file này, bản release tạm ký bằng khoá debug để chạy thử được.
+// Release signing key: read from android/key.properties (never committed).
+// Without that file the release build is signed with the debug key for testing.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
@@ -29,7 +29,7 @@ android {
         applicationId = "com.cheetahmsu.quettailieu"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // Máy quét tài liệu cần Android 7.0 trở lên.
+        // The document scanner needs Android 7.0 or later.
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION

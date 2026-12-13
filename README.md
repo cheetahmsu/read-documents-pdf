@@ -1,65 +1,65 @@
-# Quét Tài Liệu
+# Doc Scanner
 
-App quét giấy tờ cho **Android** và **iOS**, viết bằng Flutter. Chụp giấy tờ, app tự tìm viền, cắt và làm phẳng trang, làm trắng nền giấy, rồi xuất ra **PDF**. Có nhận dạng chữ (OCR) tiếng Việt có dấu và tiếng Anh để xuất ra **Word (.docx)**, **Excel (.xlsx)** và văn bản.
+A document scanner for **Android** and **iOS**, built with Flutter. Photograph a paper document; the app finds the edges, crops and flattens the page, whitens the paper, and exports a **PDF**. On-device text recognition (OCR) reads English and Vietnamese (with diacritics) and exports **Word (.docx)**, **Excel (.xlsx)** and plain text.
 
-**Chạy offline hoàn toàn.** Mọi xử lý đều nằm trên máy, app không gửi ảnh hay tài liệu đi đâu. Bản Android còn gỡ hẳn quyền Internet.
+**Fully offline.** Everything runs on the device; the app never sends images or documents anywhere. The Android build doesn't even have the Internet permission (CI checks this on every build).
 
-## Tính năng
+## Features
 
-- **Quét bằng máy ảnh** hoặc **chọn ảnh có sẵn**, nhiều trang một lần.
-  - iPhone: dùng máy quét VisionKit của Apple, tự bắt viền và tự chụp.
-  - Android: dùng máy quét tài liệu ML Kit của Google (qua Google Play services), tự bắt viền, chỉnh góc. Máy không có Google Play services thì dùng khung cắt tay có sẵn trong thư viện.
-- **Bộ lọc mỗi trang:** Gốc, Làm rõ (xoá bóng, giấy trắng, giữ màu), Xám, Đen trắng.
-- Xoay trang, xoá trang, thêm trang, sắp xếp lại thứ tự trang, đổi tên tài liệu, tìm tài liệu.
-- **Nhận dạng chữ** bằng ML Kit Text Recognition (bộ chữ Latin, có tiếng Việt), mô hình đóng gói sẵn trong app. Xem và sửa chữ đã nhận dạng, sao chép.
-- **Xuất file** rồi chia sẻ qua bảng chia sẻ của máy (lưu vào Tệp, gửi Zalo, email…):
-  - **PDF** theo khổ ảnh hoặc khổ A4. Nếu đã nhận dạng chữ, PDF có lớp chữ ẩn nằm đúng vị trí, nên tìm kiếm, bôi đen và sao chép được chữ.
-  - **Word**: mỗi trang quét là một trang Word, chữ Times New Roman 13. Dùng bản chữ bạn đã sửa.
-  - **Excel**: dựng lại bảng từ vị trí chữ trên trang (hàng theo độ cao, cột theo khoảng trống). Mỗi trang quét là một trang tính. Số như `1.500.000` hay `12,5` được ghi thành ô số để tính toán được; số điện thoại, mã có số 0 ở đầu giữ dạng chữ.
-  - **Văn bản (.txt)**.
-- Giao diện tiếng Việt, tự theo chế độ sáng/tối.
+- **Scan with the camera** or **import photos**, many pages at once.
+  - iPhone: Apple's VisionKit document camera, with automatic edge detection and capture.
+  - Android: Google's ML Kit document scanner (through Google Play services), with edge detection and perspective correction. Devices without Google Play services fall back to a manual crop screen.
+- **Per-page filters:** Original, Enhance (removes shadows, white paper, keeps colour), Gray, B&W.
+- Rotate, delete, add and reorder pages; rename and search documents.
+- **Text recognition** with ML Kit Text Recognition (Latin script, includes Vietnamese). The model is bundled in the app. View, edit and copy the recognized text.
+- **Export** and share through the system share sheet (Files, email, chat apps…):
+  - **PDF**, sized to the scan or on A4 pages. Once text is recognized, the PDF has an invisible text layer in the right place, so text can be searched, selected and copied.
+  - **Word**: one Word page per scanned page, Times New Roman 13. Uses your edited text.
+  - **Excel**: rebuilds tables from the text positions (rows by height, columns by gaps). One sheet per scanned page. Numbers such as `1,500.00`, `1.500.000` or `12,5` become number cells; phone numbers and codes with a leading zero stay text.
+  - **Plain text (.txt)**.
+- Follows the system light/dark mode.
 
-### Giới hạn
+### Limitations
 
-- Chữ viết tay nhận dạng kém, chữ in rõ thì tốt.
-- Excel đoán bảng từ vị trí chữ, nên bảng có ô gộp phức tạp có thể bị lệch cột. Kiểm tra lại sau khi xuất.
-- Chưa cắt lại được viền của trang đã quét. Muốn cắt lại thì xoá trang và quét lại.
+- Handwriting is recognized poorly; clear print works well.
+- Excel guesses the table from text positions, so complex tables with merged cells may shift columns. Check the result after exporting.
+- A scanned page can't be re-cropped yet. Delete it and scan again.
 
-## Cấu trúc mã
+## Code layout
 
 ```
 lib/
-  main.dart                      khởi động, gọi máy quét của hệ điều hành
-  models/document.dart           Tài liệu, Trang, Bộ lọc
-  models/ocr.dart                Kết quả nhận dạng chữ (khối, dòng, từ, toạ độ)
-  services/document_store.dart   lưu tài liệu và ảnh trong thư mục riêng của app
-  services/image_filters.dart    bộ lọc ảnh (làm trắng nền, xám, đen trắng), xoay, thu nhỏ
-  services/ocr_service.dart      nhận dạng chữ bằng ML Kit
-  export/pdf_writer.dart         ghi PDF, kèm lớp chữ ẩn
-  export/office_writer.dart      ghi Word (.docx) và Excel (.xlsx)
-  export/table_builder.dart      dựng bảng từ vị trí chữ, đọc số kiểu Việt Nam
-  state/app_state.dart           trạng thái app, quét, sửa, xuất file
-  screens/                       màn hình Danh sách, Tài liệu, Trang, Chữ
-assets/fonts/NotoSans-Regular.ttf  font cho lớp chữ PDF (giấy phép SIL OFL)
+  main.dart                      start-up, calls the system document scanner
+  models/document.dart           Document, Page, Filter
+  models/ocr.dart                Text recognition result (blocks, lines, words, positions)
+  services/document_store.dart   stores documents and images in the app's private folder
+  services/image_filters.dart    image filters (paper whitening, gray, B&W), rotation, downsizing
+  services/ocr_service.dart      text recognition with ML Kit
+  export/pdf_writer.dart         writes the PDF with an invisible text layer
+  export/office_writer.dart      writes Word (.docx) and Excel (.xlsx)
+  export/table_builder.dart      rebuilds tables from text positions, parses numbers
+  state/app_state.dart           app state: scan, edit, export
+  screens/                       Documents, Document, Page and Text screens
+assets/fonts/NotoSans-Regular.ttf  font for the PDF text layer (SIL Open Font License)
 ```
 
-Thư viện chính: `cunning_document_scanner`, `google_mlkit_text_recognition`, `pdf`, `image`, `archive`, `share_plus`.
+Main packages: `cunning_document_scanner`, `google_mlkit_text_recognition`, `pdf`, `image`, `archive`, `share_plus`.
 
-## Chạy thử trên máy
+## Run locally
 
-1. Cài Flutter bản stable: https://docs.flutter.dev/get-started/install
+1. Install Flutter (stable): https://docs.flutter.dev/get-started/install
 2. `flutter pub get`
 3. `flutter test --exclude-tags screenshots`
-4. `flutter run` (cần điện thoại thật để dùng máy quét và nhận dạng chữ; máy ảo iOS không có máy ảnh)
+4. `flutter run` (needs a real phone for the scanner and text recognition; the iOS simulator has no camera)
 
-Tạo lại ảnh chụp màn hình: `flutter test test/screenshots_test.dart --update-goldens --tags screenshots`, rồi chép `test/screenshots/*.png` sang `store/appstore/`.
+Regenerate the store screenshots: `flutter test test/screenshots_test.dart --update-goldens --tags screenshots`, then copy `test/screenshots/*.png` to `store/appstore/`.
 
-## Build và đăng app
+## Build and publish
 
-- Android: mỗi lần đẩy mã lên nhánh `main`, GitHub tự build file `.apk` (cài thử) và `.aab` (đăng Google Play) ở tab Actions → **Build**. Cách tạo khoá ký và đăng Google Play giống app Nghe Nhạc (xem `GOOGLE_PLAY.md` của app đó), chỉ khác mã gói.
-- iOS: xem [APP_STORE.md](APP_STORE.md). Build chạy trên máy Mac của GitHub (tab Actions → **iOS lên TestFlight**).
-- Khai báo quyền riêng tư trên cả hai cửa hàng: **không thu thập dữ liệu**.
+- Android: every push to `main` builds an `.apk` (for testing) and an `.aab` (for Google Play) under Actions → **Build**.
+- iOS: see [APP_STORE.md](APP_STORE.md). The build runs on a GitHub Mac (Actions → **iOS to TestFlight**).
+- Privacy declarations on both stores: **no data collected**.
 
-Mã gói (Bundle ID / applicationId): `com.cheetahmsu.quettailieu`.
+Bundle ID / applicationId: `com.cheetahmsu.quettailieu`.
 
 © 2026 cheetahmsu

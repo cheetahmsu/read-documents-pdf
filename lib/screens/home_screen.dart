@@ -28,7 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final doc = await state.scanNew(source);
       if (doc != null && mounted) _open(doc);
     } catch (e) {
-      if (mounted) showSnack(context, 'Không mở được máy quét: $e');
+      if (mounted) showSnack(context, 'Could not open the scanner: $e');
     } finally {
       if (mounted) setState(() => _importing = false);
     }
@@ -41,12 +41,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _rename(ScanDocument doc) async {
-    final name = await askName(context, title: 'Đổi tên', initial: doc.name);
+    final name = await askName(context, title: 'Rename', initial: doc.name);
     if (name != null) await state.rename(doc, name);
   }
 
   Future<void> _delete(ScanDocument doc) async {
-    if (await confirm(context, 'Xoá tài liệu?', 'Xoá "${doc.name}" và ${doc.pages.length} trang. Không khôi phục được.')) {
+    if (await confirm(context, 'Delete document?', '"${doc.name}" and its ${_pages(doc.pages.length)} will be deleted. This cannot be undone.')) {
       await state.deleteDocument(doc);
     }
   }
@@ -65,13 +65,13 @@ class _HomeScreenState extends State<HomeScreen> {
             title: _searching
                 ? TextField(
                     autofocus: true,
-                    decoration: const InputDecoration(hintText: 'Tìm tài liệu', border: InputBorder.none),
+                    decoration: const InputDecoration(hintText: 'Search documents', border: InputBorder.none),
                     onChanged: (v) => setState(() => _query = v),
                   )
-                : const Text('Quét Tài Liệu'),
+                : const Text('Doc Scanner'),
             actions: [
               IconButton(
-                tooltip: _searching ? 'Đóng tìm kiếm' : 'Tìm kiếm',
+                tooltip: _searching ? 'Close search' : 'Search',
                 icon: Icon(_searching ? Icons.close : Icons.search),
                 onPressed: () => setState(() {
                   _searching = !_searching;
@@ -79,16 +79,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 }),
               ),
               IconButton(
-                tooltip: 'Giới thiệu',
+                tooltip: 'About',
                 icon: const Icon(Icons.info_outline),
                 onPressed: () => showAboutDialog(
                   context: context,
-                  applicationName: 'Quét Tài Liệu',
+                  applicationName: 'Doc Scanner',
                   applicationLegalese: '© 2026 cheetahmsu',
                   children: const [
                     SizedBox(height: 12),
-                    Text('Mọi xử lý (cắt viền, làm phẳng, nhận dạng chữ, tạo PDF, Word, Excel) '
-                        'đều chạy ngay trên máy. App không gửi ảnh hay tài liệu đi đâu.'),
+                    Text('Everything (edge detection, flattening, text recognition, PDF, Word and Excel export) '
+                        'runs on your device. The app never sends your images or documents anywhere.'),
                   ],
                 ),
               ),
@@ -128,13 +128,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                         Text(d.name, maxLines: 2, overflow: TextOverflow.ellipsis,
                                             style: Theme.of(context).textTheme.titleMedium),
                                         const SizedBox(height: 4),
-                                        Text('${d.pages.length} trang · ${formatDate(d.updated)}',
+                                        Text('${_pages(d.pages.length)} · ${formatDate(d.updated)}',
                                             style: Theme.of(context).textTheme.bodySmall),
                                       ],
                                     ),
                                   ),
                                   PopupMenuButton<String>(
-                                    tooltip: 'Tuỳ chọn',
+                                    tooltip: 'Options',
                                     onSelected: (v) {
                                       switch (v) {
                                         case 'share':
@@ -146,9 +146,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                       }
                                     },
                                     itemBuilder: (_) => const [
-                                      PopupMenuItem(value: 'share', child: Text('Xuất và chia sẻ')),
-                                      PopupMenuItem(value: 'rename', child: Text('Đổi tên')),
-                                      PopupMenuItem(value: 'delete', child: Text('Xoá')),
+                                      PopupMenuItem(value: 'share', child: Text('Export & share')),
+                                      PopupMenuItem(value: 'rename', child: Text('Rename')),
+                                      PopupMenuItem(value: 'delete', child: Text('Delete')),
                                     ],
                                   ),
                                 ],
@@ -166,7 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     FloatingActionButton.small(
                       heroTag: 'gallery',
-                      tooltip: 'Chọn ảnh có sẵn',
+                      tooltip: 'Import photos',
                       onPressed: () => _scan(ScanSource.gallery),
                       child: const Icon(Icons.photo_library_outlined),
                     ),
@@ -175,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       heroTag: 'camera',
                       onPressed: () => _scan(ScanSource.camera),
                       icon: const Icon(Icons.document_scanner_outlined),
-                      label: const Text('Quét'),
+                      label: const Text('Scan'),
                     ),
                   ],
                 ),
@@ -201,13 +201,14 @@ class _Empty extends StatelessWidget {
             Icon(searching ? Icons.search_off : Icons.document_scanner_outlined,
                 size: 72, color: theme.colorScheme.primary),
             const SizedBox(height: 16),
-            Text(searching ? 'Không tìm thấy tài liệu' : 'Chưa có tài liệu nào',
+            Text(searching ? 'No matching documents' : 'No documents yet',
                 style: theme.textTheme.titleLarge),
             if (!searching) ...[
               const SizedBox(height: 8),
               const Text(
-                'Bấm Quét để chụp giấy tờ. App tự tìm viền, cắt và làm phẳng trang, '
-                'rồi xuất ra PDF, Word hoặc Excel. Mọi thứ chạy ngay trên máy, không cần mạng.',
+                'Tap Scan to capture a paper document. The app finds the edges, crops and '
+                'flattens the page, then exports PDF, Word or Excel. Everything runs on your '
+                'device, no internet needed.',
                 textAlign: TextAlign.center,
               ),
             ],
@@ -217,3 +218,5 @@ class _Empty extends StatelessWidget {
     );
   }
 }
+
+String _pages(int n) => n == 1 ? '1 page' : '$n pages';

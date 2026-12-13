@@ -10,7 +10,7 @@ import 'services/document_store.dart';
 import 'services/ocr_service.dart';
 import 'state/app_state.dart';
 
-const appTitle = 'Quét Tài Liệu';
+const appTitle = 'Doc Scanner';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,8 +24,8 @@ Future<void> main() async {
   await state.load();
 }
 
-/// Máy quét của hệ điều hành: VisionKit trên iPhone, ML Kit trên Android.
-/// Cả hai tự tìm viền giấy, cắt và làm phẳng ngay trên máy.
+/// The system document scanner: VisionKit on iPhone, ML Kit on Android.
+/// Both detect the page edges, crop and flatten the page on the device.
 Future<List<String>?> scanWithDevice(ScanSource source) async {
   final result = await CunningDocumentScanner.scanDocuments(
     scannerSource: source == ScanSource.camera ? ScannerSource.camera : ScannerSource.gallery,
@@ -43,7 +43,7 @@ class ScanApp extends StatelessWidget {
 
   final AppState state;
 
-  /// Chỉ dùng khi chụp ảnh màn hình trong kiểm thử.
+  /// Only used when rendering screenshots in tests.
   final String? fontFamily;
 
   @override

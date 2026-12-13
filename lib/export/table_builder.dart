@@ -3,7 +3,7 @@ import 'dart:ui' show Rect;
 
 import '../models/ocr.dart';
 
-/// Một ô chữ: một đoạn liền trên cùng một dòng.
+/// A text segment: a run of words on one line.
 class TextSegment {
   TextSegment(this.text, this.rect);
   final String text;
@@ -13,8 +13,8 @@ class TextSegment {
   String toString() => 'TextSegment($text, $rect)';
 }
 
-/// Tách mỗi dòng OCR thành các đoạn tại những khoảng trống rộng
-/// (khoảng trống giữa hai cột của bảng).
+/// Splits each OCR line into segments at wide gaps (the gap between two
+/// table columns).
 List<TextSegment> splitSegments(OcrPage page) {
   final out = <TextSegment>[];
   for (final line in page.lines) {
@@ -55,17 +55,17 @@ double _median(List<double> v) {
   return s[s.length ~/ 2];
 }
 
-/// Dựng lại bảng từ vị trí chữ trên trang.
+/// Rebuilds a table from the positions of the text on the page.
 ///
-/// Các đoạn có tâm gần cùng độ cao thành một hàng. Cột được lấy từ những hàng
-/// có từ hai đoạn trở lên, bằng cách gộp các khoảng ngang chồng lên nhau.
-/// Văn bản thường (không có cột) sẽ cho bảng một cột, mỗi dòng một hàng.
+/// Segments whose centres are at about the same height form a row. Columns
+/// come from rows with two or more segments, by merging overlapping x ranges.
+/// Plain text (no columns) gives a one-column table, one row per line.
 List<List<String>> buildTable(OcrPage page) {
   final segs = splitSegments(page);
   if (segs.isEmpty) return [];
   final medH = math.max(1.0, _median([for (final s in segs) s.rect.height]));
 
-  // --- Hàng ---
+  // --- Rows ---
   segs.sort((a, b) => a.rect.center.dy.compareTo(b.rect.center.dy));
   final rows = <List<TextSegment>>[];
   var rowY = 0.0;
@@ -83,7 +83,7 @@ List<List<String>> buildTable(OcrPage page) {
     r.sort((a, b) => a.rect.left.compareTo(b.rect.left));
   }
 
-  // --- Cột ---
+  // --- Columns ---
   final tol = medH * 0.3;
   final intervals = <List<double>>[
     for (final r in rows)
@@ -109,7 +109,7 @@ List<List<String>> buildTable(OcrPage page) {
     for (var i = 0; i < columns.length; i++) {
       if (cx >= columns[i][0] - tol && cx <= columns[i][1] + tol) return i;
     }
-    // Không nằm trong cột nào: chọn cột có mép trái gần nhất.
+    // Not inside any column: pick the column with the nearest left edge.
     var best = 0;
     var bestD = double.infinity;
     for (var i = 0; i < columns.length; i++) {
@@ -134,9 +134,9 @@ List<List<String>> buildTable(OcrPage page) {
   return table;
 }
 
-/// Đọc số từ ô chữ, hiểu cả cách viết Việt Nam (1.234.567,5) và
-/// cách viết quốc tế (1,234,567.5). Trả về `null` nếu không phải số,
-/// hoặc nên giữ dạng chữ (số điện thoại, mã có số 0 ở đầu).
+/// Parses a number from a cell, in both Vietnamese/European style (1.234.567,5)
+/// and English style (1,234,567.5). Returns `null` if it is not a number or
+/// should stay text (phone numbers, codes with a leading zero).
 num? parseCellNumber(String raw) {
   var s = raw.trim().replaceAll(' ', '');
   if (s.isEmpty) return null;
@@ -147,7 +147,7 @@ num? parseCellNumber(String raw) {
   }
   if (!RegExp(r'^[0-9][0-9.,]*$').hasMatch(s)) return null;
   if (RegExp(r'[.,]$').hasMatch(s)) return null;
-  // Giữ dạng chữ cho số bắt đầu bằng 0 như mã, số điện thoại (trừ 0,5 / 0.5).
+  // Keep numbers starting with 0 as text (codes, phone numbers), except 0,5 / 0.5.
   if (s.length > 1 && s.startsWith('0') && !RegExp(r'^0[.,]').hasMatch(s)) {
     return null;
   }
@@ -156,7 +156,7 @@ num? parseCellNumber(String raw) {
   final dots = '.'.allMatches(s).length;
   final commas = ','.allMatches(s).length;
   if (dots > 0 && commas > 0) {
-    // Dấu xuất hiện sau cùng là dấu thập phân.
+    // The separator that appears last is the decimal separator.
     final decimal = s.lastIndexOf('.') > s.lastIndexOf(',') ? '.' : ',';
     final thousands = decimal == '.' ? ',' : '.';
     final parts = s.split(decimal);
@@ -173,7 +173,7 @@ num? parseCellNumber(String raw) {
       if (!_validGroups(s, sep)) return null;
       normalized = s.replaceAll(sep, '');
     } else if (parts[1].length == 3) {
-      // 1.500 hoặc 1,500: hiểu là hàng nghìn (cách viết phổ biến trên hoá đơn).
+      // 1.500 or 1,500: read as thousands (common on receipts).
       normalized = s.replaceAll(sep, '');
     } else {
       normalized = '${parts[0]}.${parts[1]}';

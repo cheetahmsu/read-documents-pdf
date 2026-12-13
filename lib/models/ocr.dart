@@ -1,7 +1,7 @@
 import 'dart:ui' show Rect;
 
-/// Kết quả nhận dạng chữ của một trang, tách khỏi kiểu dữ liệu của ML Kit
-/// để lưu thành JSON và để xuất Word/Excel/PDF mà không cần chạy OCR lại.
+/// Text recognition result of a page, independent of ML Kit types, so it can
+/// be saved as JSON and exported to Word/Excel/PDF without running OCR again.
 class OcrWord {
   OcrWord(this.text, this.rect);
 
@@ -43,7 +43,7 @@ class OcrBlock {
   final Rect rect;
   final List<OcrLine> lines;
 
-  /// Các dòng trong một khối nối lại thành một đoạn văn.
+  /// The lines of a block joined into one paragraph.
   String get paragraph => lines.map((l) => l.text.trim()).join(' ').trim();
 
   Map<String, Object?> toJson() => {
@@ -67,7 +67,7 @@ class OcrPage {
     required this.blocks,
   });
 
-  /// Kích thước ảnh (pixel) mà toạ độ các khối chữ dựa theo.
+  /// Image size in pixels that the text coordinates refer to.
   final int width;
   final int height;
   final List<OcrBlock> blocks;
@@ -76,7 +76,7 @@ class OcrPage {
 
   bool get isEmpty => blocks.every((b) => b.lines.isEmpty);
 
-  /// Văn bản mặc định: mỗi khối là một đoạn, các đoạn cách nhau một dòng trống.
+  /// Default text: one paragraph per block, separated by blank lines.
   String get text => blocks
       .map((b) => b.paragraph)
       .where((p) => p.isNotEmpty)

@@ -1,9 +1,9 @@
-/// Bộ lọc ảnh cho một trang.
+/// Image filter of a page.
 enum PageFilter {
-  original('Gốc'),
-  auto('Làm rõ'),
-  gray('Xám'),
-  bw('Đen trắng');
+  original('Original'),
+  auto('Enhance'),
+  gray('Gray'),
+  bw('B&W');
 
   const PageFilter(this.label);
   final String label;
@@ -14,12 +14,12 @@ enum PageFilter {
       );
 }
 
-/// Một trang trong tài liệu.
+/// A page of a document.
 ///
-/// Các file của trang nằm trong thư mục của tài liệu:
-/// - `<id>_src.<ext>`: ảnh gốc đã cắt viền và làm phẳng (từ máy quét)
-/// - `<id>_<version>.jpg`: ảnh đã áp bộ lọc và xoay, dùng để hiển thị và xuất
-/// - `<id>.ocr.json`: kết quả nhận dạng chữ (nếu đã chạy)
+/// The page files live in the document folder:
+/// - `<id>_src.<ext>`: cropped and flattened source image (from the scanner)
+/// - `<id>_<version>.jpg`: filtered and rotated image, used for display and export
+/// - `<id>.ocr.json`: text recognition result (if it has been run)
 class ScanPage {
   ScanPage({
     required this.id,
@@ -33,18 +33,18 @@ class ScanPage {
 
   final String id;
 
-  /// Tên file ảnh gốc trong thư mục tài liệu.
+  /// File name of the source image in the document folder.
   final String source;
   PageFilter filter;
 
-  /// Số lần xoay 90° theo chiều kim đồng hồ (0..3).
+  /// Number of 90° clockwise turns (0..3).
   int quarterTurns;
 
-  /// Tăng mỗi khi ảnh hiển thị được tạo lại, để không dính bộ nhớ đệm ảnh cũ.
+  /// Bumped whenever the page image is re-rendered, to avoid stale image caches.
   int version;
   bool hasOcr;
 
-  /// Văn bản người dùng đã sửa. `null` nghĩa là dùng kết quả OCR nguyên bản.
+  /// Text edited by the user. `null` means use the OCR result as is.
   String? editedText;
 
   String get renderedName => '${id}_$version.jpg';
@@ -71,7 +71,7 @@ class ScanPage {
       );
 }
 
-/// Một tài liệu gồm nhiều trang.
+/// A document made of pages.
 class ScanDocument {
   ScanDocument({
     required this.id,
@@ -107,9 +107,9 @@ class ScanDocument {
       );
 }
 
-/// Tên mặc định cho tài liệu mới, ví dụ "Tài liệu 13-12-2026 20:15".
+/// Default name of a new document, for example "Scan 2026-12-13 20:15".
 String defaultDocumentName(DateTime t) {
   String two(int v) => v.toString().padLeft(2, '0');
-  return 'Tài liệu ${two(t.day)}-${two(t.month)}-${t.year} '
+  return 'Scan ${t.year}-${two(t.month)}-${two(t.day)} '
       '${two(t.hour)}:${two(t.minute)}';
 }

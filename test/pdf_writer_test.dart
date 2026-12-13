@@ -8,7 +8,7 @@ import 'package:read_documents_pdf/export/pdf_writer.dart';
 import 'helpers.dart';
 
 void main() {
-  test('PDF có ảnh và lớp chữ tiếng Việt ẩn, trích xuất được', () async {
+  test('PDF has the image and an extractable hidden Vietnamese text layer', () async {
     final im = img.Image(width: 1000, height: 1400);
     img.fill(im, color: img.ColorRgb8(255, 255, 255));
     final jpeg = img.encodeJpg(im);
@@ -30,7 +30,7 @@ void main() {
     final dir = Directory.systemTemp.createTempSync('pdf');
     final f = File('${dir.path}/out.pdf')..writeAsBytesSync(bytes);
     final pdftotext = await Process.run('which', ['pdftotext']);
-    if (pdftotext.exitCode != 0) return; // Máy không có pdftotext: bỏ qua phần kiểm tra chữ.
+    if (pdftotext.exitCode != 0) return; // No pdftotext on this machine: skip the text check.
     final r = await Process.run('pdftotext', ['-layout', f.path, '-']);
     final text = r.stdout as String;
     expect(text, contains('Cộng hoà xã hội'));
@@ -39,7 +39,7 @@ void main() {
     expect(info.stdout as String, matches(RegExp(r'Pages:\s+2')));
   });
 
-  test('khổ A4 đặt ảnh ngang vào trang ngang', () async {
+  test('A4 puts a landscape image on a landscape page', () async {
     final im = img.Image(width: 1400, height: 1000);
     final bytes = await buildPdf(
       [PdfPageInput(jpeg: img.encodeJpg(im), width: 1400, height: 1000)],

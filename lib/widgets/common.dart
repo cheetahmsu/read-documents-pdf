@@ -23,25 +23,25 @@ Future<String?> askName(BuildContext context, {required String title, String ini
         controller: controller,
         autofocus: true,
         textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(hintText: 'Tên tài liệu'),
+        decoration: const InputDecoration(hintText: 'Document name'),
         onSubmitted: (v) => Navigator.pop(ctx, v),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Huỷ')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Lưu')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Save')),
       ],
     ),
   );
 }
 
-Future<bool> confirm(BuildContext context, String title, String message, {String action = 'Xoá'}) async {
+Future<bool> confirm(BuildContext context, String title, String message, {String action = 'Delete'}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
       ],
     ),
@@ -49,12 +49,15 @@ Future<bool> confirm(BuildContext context, String title, String message, {String
   return ok ?? false;
 }
 
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/// For example "Dec 12, 2026 09:05".
 String formatDate(DateTime t) {
   String two(int v) => v.toString().padLeft(2, '0');
-  return '${two(t.day)}/${two(t.month)}/${t.year} ${two(t.hour)}:${two(t.minute)}';
+  return '${_months[t.month - 1]} ${t.day}, ${t.year} ${two(t.hour)}:${two(t.minute)}';
 }
 
-/// Hộp thoại tiến trình nhận dạng chữ.
+/// Text recognition progress dialog.
 class ProgressDialog extends StatelessWidget {
   const ProgressDialog({super.key, required this.progress});
 
@@ -73,7 +76,7 @@ class ProgressDialog extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(total == 0 ? 'Đang xử lý…' : 'Đang nhận dạng chữ trang ${done + 1 > total ? total : done + 1}/$total…'),
+                Text(total == 0 ? 'Working…' : 'Recognizing text, page ${done + 1 > total ? total : done + 1} of $total…'),
                 const SizedBox(height: 16),
                 LinearProgressIndicator(value: total == 0 ? null : done / total),
               ],
@@ -85,7 +88,7 @@ class ProgressDialog extends StatelessWidget {
   }
 }
 
-/// Chạy OCR (nếu cần) với hộp thoại tiến trình. Trả về false nếu lỗi.
+/// Runs OCR (if needed) with a progress dialog. Returns false on error.
 Future<bool> runOcrWithProgress(
   BuildContext context,
   AppState state,
@@ -104,18 +107,18 @@ Future<bool> runOcrWithProgress(
     await state.ensureOcr(doc, force: force, onProgress: (d, t) => progress.value = (d, t));
     return true;
   } catch (e) {
-    if (context.mounted) showSnack(context, 'Không nhận dạng được chữ: $e');
+    if (context.mounted) showSnack(context, 'Text recognition failed: $e');
     return false;
   } finally {
     nav.pop();
   }
 }
 
-/// Bảng chọn định dạng xuất, rồi xuất và mở bảng chia sẻ của hệ thống
-/// (lưu vào Tệp, gửi Zalo, email…).
+/// Export format picker, then exports and opens the system share sheet
+/// (save to Files, send by email or chat…).
 Future<void> showExportSheet(BuildContext context, AppState state, ScanDocument doc) async {
   if (doc.pages.isEmpty) {
-    showSnack(context, 'Tài liệu chưa có trang nào');
+    showSnack(context, 'This document has no pages yet');
     return;
   }
   final box = context.findRenderObject() as RenderBox?;
@@ -130,30 +133,30 @@ Future<void> showExportSheet(BuildContext context, AppState state, ScanDocument 
           ListTile(
             leading: const Icon(Icons.picture_as_pdf_outlined),
             title: const Text('PDF'),
-            subtitle: const Text('Trang theo khổ ảnh, tìm được chữ nếu đã nhận dạng'),
+            subtitle: const Text('Pages sized to the scan, searchable once text is recognized'),
             onTap: () => Navigator.pop(ctx, (ExportFormat.pdf, PdfPaper.fit)),
           ),
           ListTile(
             leading: const Icon(Icons.description_outlined),
-            title: const Text('PDF khổ A4'),
-            subtitle: const Text('Đặt ảnh vào giữa trang A4, tiện để in'),
+            title: const Text('PDF (A4)'),
+            subtitle: const Text('Scan centred on A4 pages, ready to print'),
             onTap: () => Navigator.pop(ctx, (ExportFormat.pdf, PdfPaper.a4)),
           ),
           ListTile(
             leading: const Icon(Icons.article_outlined),
             title: const Text('Word (.docx)'),
-            subtitle: const Text('Nhận dạng chữ, mỗi trang là một trang Word'),
+            subtitle: const Text('Recognized text, one Word page per scanned page'),
             onTap: () => Navigator.pop(ctx, (ExportFormat.word, PdfPaper.fit)),
           ),
           ListTile(
             leading: const Icon(Icons.table_chart_outlined),
             title: const Text('Excel (.xlsx)'),
-            subtitle: const Text('Nhận dạng bảng, mỗi trang là một trang tính'),
+            subtitle: const Text('Rebuilt tables, one sheet per scanned page'),
             onTap: () => Navigator.pop(ctx, (ExportFormat.excel, PdfPaper.fit)),
           ),
           ListTile(
             leading: const Icon(Icons.notes),
-            title: const Text('Văn bản (.txt)'),
+            title: const Text('Plain text (.txt)'),
             onTap: () => Navigator.pop(ctx, (ExportFormat.text, PdfPaper.fit)),
           ),
         ],
@@ -170,7 +173,7 @@ Future<void> showExportSheet(BuildContext context, AppState state, ScanDocument 
   try {
     file = await state.export(doc, format, paper: paper);
   } catch (e) {
-    if (context.mounted) showSnack(context, 'Không xuất được file: $e');
+    if (context.mounted) showSnack(context, 'Export failed: $e');
     return;
   }
   await SharePlus.instance.share(ShareParams(

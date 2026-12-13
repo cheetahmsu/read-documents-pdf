@@ -5,8 +5,8 @@ import '../models/document.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 
-/// Chữ đã nhận dạng của tài liệu (hoặc một trang), sửa được.
-/// Bản đã sửa được dùng khi xuất Word và văn bản.
+/// Recognized text of a document (or one page), editable.
+/// Edited text is used for Word and Text exports.
 class TextScreen extends StatefulWidget {
   const TextScreen({super.key, required this.state, required this.document, this.onlyPage});
 
@@ -65,23 +65,23 @@ class _TextScreenState extends State<TextScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.onlyPage != null
-            ? 'Chữ trang ${doc.pages.indexOf(widget.onlyPage!) + 1}'
-            : 'Chữ đã nhận dạng'),
+            ? 'Text of page ${doc.pages.indexOf(widget.onlyPage!) + 1}'
+            : 'Recognized text'),
         actions: [
           IconButton(
-            tooltip: 'Sao chép tất cả',
+            tooltip: 'Copy all',
             icon: const Icon(Icons.copy_all_outlined),
             onPressed: _loading
                 ? null
                 : () async {
                     await Clipboard.setData(ClipboardData(text: _allText));
-                    if (context.mounted) showSnack(context, 'Đã sao chép');
+                    if (context.mounted) showSnack(context, 'Copied');
                   },
           ),
           if (widget.onlyPage == null)
             Builder(
               builder: (btnContext) => IconButton(
-                tooltip: 'Xuất và chia sẻ',
+                tooltip: 'Export & share',
                 icon: const Icon(Icons.ios_share),
                 onPressed: _loading
                     ? null
@@ -102,7 +102,7 @@ class _TextScreenState extends State<TextScreen> {
                   if (widget.onlyPage == null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
-                      child: Text('Trang ${doc.pages.indexOf(p) + 1}',
+                      child: Text('Page ${doc.pages.indexOf(p) + 1}',
                           style: Theme.of(context).textTheme.titleSmall),
                     ),
                   TextField(
@@ -112,8 +112,8 @@ class _TextScreenState extends State<TextScreen> {
                     keyboardType: TextInputType.multiline,
                     decoration: InputDecoration(
                       border: const OutlineInputBorder(),
-                      hintText: 'Không thấy chữ trên trang này',
-                      helperText: p.editedText != null ? 'Đã sửa' : null,
+                      hintText: 'No text found on this page',
+                      helperText: p.editedText != null ? 'Edited' : null,
                     ),
                   ),
                   const SizedBox(height: 12),

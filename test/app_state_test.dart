@@ -15,7 +15,7 @@ void main() {
   setUp(() => tmp = Directory.systemTemp.createTempSync('scan'));
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  test('quét, lưu, mở lại', () async {
+  test('scan, save, reload', () async {
     final s = makeState(tmp);
     await s.load();
     expect(s.documents, isEmpty);
@@ -26,7 +26,7 @@ void main() {
       expect(s.store.renderedFile(d, p).existsSync(), isTrue);
       expect(p.filter, PageFilter.auto);
     }
-    // Ảnh tạm của máy quét đã được dọn.
+    // The scanner's temporary images were cleaned up.
     expect(Directory('${tmp.path}/scanner').listSync(), isEmpty);
 
     await s.addPages(d, ScanSource.gallery);
@@ -37,7 +37,7 @@ void main() {
     expect(again.documents.single.pages.map((p) => p.id), d.pages.map((p) => p.id));
   });
 
-  test('huỷ quét không tạo tài liệu', () async {
+  test('cancelling a scan creates no document', () async {
     final scanner = FakeScanner(Directory('${tmp.path}/scanner')..createSync(recursive: true))..cancel = true;
     final s = makeState(tmp, scanner: scanner);
     await s.load();
@@ -45,7 +45,7 @@ void main() {
     expect(s.documents, isEmpty);
   });
 
-  test('xoay đổi kích thước ảnh và xoá OCR cũ, đổi bộ lọc tạo ảnh mới', () async {
+  test('rotating swaps the size and clears OCR, changing the filter re-renders', () async {
     final s = makeState(tmp);
     await s.load();
     final d = (await s.scanNew(ScanSource.camera))!;
@@ -66,7 +66,7 @@ void main() {
     expect(s.store.renderedFile(d, p).existsSync(), isTrue);
   });
 
-  test('sắp xếp, xoá trang, đổi tên, xoá tài liệu', () async {
+  test('reorder, delete page, rename, delete document', () async {
     final s = makeState(tmp);
     await s.load();
     final d = (await s.scanNew(ScanSource.camera))!;
@@ -83,7 +83,7 @@ void main() {
     expect(s.documents, isEmpty);
   });
 
-  test('nhận dạng chữ, sửa chữ, xuất đủ 4 định dạng', () async {
+  test('recognize, edit text, export all 4 formats', () async {
     final ocr = FakeOcr();
     final s = makeState(tmp, ocr: ocr);
     await s.load();
@@ -95,7 +95,7 @@ void main() {
     expect(progress.last, (2, 2));
     expect(ocr.calls, 2);
     await s.ensureOcr(d);
-    expect(ocr.calls, 2, reason: 'không chạy lại khi đã có kết quả');
+    expect(ocr.calls, 2, reason: 'does not run again when results exist');
 
     expect(await s.pageText(d, d.pages.first), 'Mặt hàng Giá Cà phê 25.000');
     await s.setPageText(d, d.pages.first, 'Đã sửa\nDòng hai');
@@ -111,7 +111,7 @@ void main() {
         .findFile('word/document.xml')!
         .content);
     expect(docXml, contains('<w:t xml:space="preserve">Dòng hai</w:t>'));
-    expect(docXml, contains('Mặt hàng Giá Cà phê 25.000'), reason: 'trang 2 chưa sửa dùng chữ OCR');
+    expect(docXml, contains('Mặt hàng Giá Cà phê 25.000'), reason: 'unedited page 2 uses the OCR text');
 
     final xlsx = await s.export(d, ExportFormat.excel);
     final sheet = ZipDecoder().decodeBytes(xlsx.readAsBytesSync()).findFile('xl/worksheets/sheet1.xml')!;
