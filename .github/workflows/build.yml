@@ -65,9 +65,10 @@ jobs:
             build/app/outputs/bundle/release/app-release.aab
 
   # Máy macOS tính phút gấp 10 lần ở kho riêng tư, nên chỉ chạy khi bấm tay.
+  # Dùng máy Intel vì máy Mac arm64 của GitHub hay phải xếp hàng lâu; bước này chỉ để kiểm tra mã iOS biên dịch được.
   ios:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
